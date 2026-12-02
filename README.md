@@ -1,15 +1,15 @@
-# Speckle Hospital BIM & CSV Room Dashboard
+# Albertinen Krankenhaus Dashboard
 
-A static web application for viewing your Speckle Revit model (`https://app.speckle.systems/projects/cdc6ab8d3b/models/f678e2b160`) alongside sample room schedule data from CSV files. The site is deployed publicly with GitHub Pages; only publish data approved for public access.
+A static web dashboard that pairs the Speckle Revit model (`https://app.speckle.systems/projects/cdc6ab8d3b/models/f678e2b160`) with hospital hygiene and room-planning data.
 
 ## Repository Layout
 
-- `index.html` — Self-contained web app with the fixed Speckle WebGL viewer, CSV room-number join engine, inspector, and dashboard.
+- `index.html` — Speckle WebGL viewer, hygiene analytics, synchronized room table, and local CSV join logic.
 - `akh-logo.png` — Header logo displayed by the dashboard.
 - `src/bridge/` — Speckle bundle reader and Viewer loader used for current bundle-based model versions.
 - `scripts/build-site.cjs` — Builds the browser bridge at `bridge/bundleLoader.js` and copies it with the static site to `dist/`.
-- `data/AKH_Hyg_v1.csv` — Hospital room schedule loaded automatically by the dashboard.
-- `data/Logbuch_testv1.csv` — Optional layout logbook with additional room planning fields.
+- `data/AKH_Hyg_v1.csv` — Hygiene room schedule joined with the layout logbook on building, plan/floor, and room number; room designation helps disambiguate duplicate locations.
+- `data/Logbuch_testv1.csv` — Layout, operational metadata, cleaning assignment, and `AKH m²` area source.
 - `data/sample_rooms.csv` — Sample hospital room schedule keyed by `room_number`.
 - `.github/workflows/deploy-pages.yml` — Builds and deploys `dist/` to GitHub Pages on pushes to `main`.
 - `.gitignore` — Ignores OS/IDE artifacts and local secret/env files.
@@ -17,10 +17,12 @@ A static web application for viewing your Speckle Revit model (`https://app.spec
 ## Working Locally & With Claude Code
 
 1. Download and extract the project files into your local repository directory.
-2. Run `npm ci`, then `npm start`. This builds the Speckle bundle loader and starts the local preview at `http://localhost:8080/`, where the app fetches `data/AKH_Hyg_v1.csv`. Opening `index.html` directly as a `file://` URL will not load the bundled CSV or bridge.
-3. Use the sidebar's **Building Name** and **Etage** buttons to select a building or floor; matching model rooms are highlighted in the WebGL viewer when the model is loaded and room numbers match the CSV. Use the room dropdown for an individual room. Dashboard filters and KPI cards update to the current selection. Selected-area totals come from the Speckle room `Area` properties (displayed in m²), not from CSV area fields; ambiguous room-number matches are excluded, and the card reports how many rooms have area data.
-4. Use **Load Layout Logbook** in the CSV tab to switch to the extra planning fields (including room type and flooring). This replaces the active CSV; it does not merge potentially ambiguous room keys from both sources. Layout Logbook area values do not override the Speckle model area totals.
-5. The fixed Speckle WebGL model loads automatically. The Building, Etage, and Room selectors highlight matching model objects; clicking an object updates the dashboard, and hovering over a room shows its name and station. Matching uses room-number values in the model and the CSV `Raumnummer` column. The app uses WebGL instead of the hosted embed iframe because the iframe does not expose the selection and object data needed to synchronize the dashboard. The app links data in the browser; it does not write changes back to Speckle.
+2. Run `npm ci`, then `npm start`. This builds the Speckle bundle loader and starts the local preview at `http://localhost:8080/`, where the app fetches both `data/AKH_Hyg_v1.csv` and `data/Logbuch_testv1.csv`. Opening `index.html` directly as a `file://` URL will not load the bundled CSVs or bridge.
+3. The app opens as a 50/50 split: Speckle on the left, filters/analytics/table on the right. Both local CSV files load automatically. Use the building, house/floor-plan, hygiene-category, Fachbereich/KST, and room-search filters to update the table, charts, KPIs, and model colors.
+4. The table uses `AKH m²` from the layout logbook. Expand a row for society, office-user, IT/WLAN, renovation, Speckle object ID, and the hygiene-file join status. Clicking a row selects and focuses the corresponding model object when an unambiguous match exists; clicking a model object selects and scrolls to its matching row. Hover tooltips show room identity, provisional risk/frequency, cleaning assignment, and area.
+5. Risk and routine-frequency labels are provisional mappings based on the supplied hygiene rules and room/category text. Sanitärflächen map to High (B/C); NF 6 isolation, ICU, OP, emergency, and laboratory spaces to High/Critical (C); NF 6 standard care and traffic areas to Medium (B); NF 1 to Low/Medium (A/B); NF 2, technical, and storage areas to Low (A). Suggested schedules are: NF 2 2–3×/week; NF 1 3–5×/week; VF/NF 7 daily 5–7×/week; standard NF 6 daily; isolation daily plus terminal after discharge; ICU daily plus frequent touch points; OP between procedures plus daily terminal; emergency daily and between patients as required; labs daily plus process-specific cleaning; sanitary areas daily, often more than once; technical areas weekly to monthly; storage weekly or as required. Pauschale/Keine-Reinigung assignments receive neutral model colors. Unmapped records are labeled for review.
+6. The source files do not contain inspection outcomes, compliance records, or pending cleaning tasks. The hygiene score, compliant-zone count, and pending-task KPI therefore display unavailable rather than estimated values; high-risk counts are not compliance failures. Ambiguous and unmatched joins are shown explicitly. Area comes from the logbook for hygiene analytics; the separate viewer selection-area indicator continues to use Speckle room properties.
+7. The app uses the WebGL viewer rather than a hosted embed iframe because the iframe does not expose object selection and properties needed for synchronization. It links data in the browser and does not write changes back to Speckle. Run `npm run build` to prepare `dist/`; `npm start` serves it at `http://localhost:8080/`.
 
 ## GitHub Pages Deployment
 
